@@ -24,14 +24,12 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           file=y-orac-self-host-relay-linux-x86_64.tar.gz
-          curl --retry 3 -fsSLO "https://github.com/ChocoLZS/y-orac-self-host-relay/releases/download/v1.0.0/$file"
-          echo "2f944e82b6877b6b69624f9616fc9bde08c858a4ad88532eff8f372e5e0de3a4  $file" | sha256sum -c -
+          curl --retry 3 -fsSLO "https://github.com/ChocoLZS/y-orac-self-host-relay/releases/download/v1.1.0/$file"
+          echo "6b35290474a85bc375283b907cc1270dc5e6e9fda9de0416eb4c965b778a51b8  $file" | sha256sum -c -
           tar -xzf "$file" y-orac-self-host-relay
       - name: Test plugin and server together
         env:
           RELAY_BIN: ${{ runner.temp }}/y-orac-self-host-relay
-          # The pinned v1.0.0 relay allows only four sockets per source IP.
-          RELAY_TEST_LEGACY_LIMITS: '1'
         run: npm test
       - name: Build source distribution
         run: |
