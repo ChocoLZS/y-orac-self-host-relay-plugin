@@ -82,3 +82,18 @@ test('CLI diagnostics never echo the pairing link', async () => {
     (e) => !e.message.includes('secret'),
   )
 })
+
+test('rename changes only this host’s local label, preserving scope and credentials', async () => {
+  const f = fixture(async () => 'orca://pair?code=test')
+  const { id } = await f.pair({ scope: 'runtime', name: 'Old' })
+  const before = [...f.keys]
+  await f.rename({ id, name: '  工作电脑  ' })
+  assert.deepEqual(await f.devices(), [{ id, scope: 'runtime', name: '工作电脑' }])
+  await assert.rejects(f.rename({ id, name: 'x'.repeat(49) }))
+  await assert.rejects(f.rename({ id: 'nonexistent', name: 'Missing' }))
+  await f.rename({ id, name: '  ' })
+  assert.deepEqual(await f.devices(), [{ id, scope: 'runtime', name: '' }])
+  assert.deepEqual([...f.keys], before)
+  await f.remove({ id })
+  assert.equal(f.storage.size, 0)
+})

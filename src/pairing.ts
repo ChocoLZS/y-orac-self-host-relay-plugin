@@ -1,8 +1,9 @@
+import { RelayError } from './i18n.ts'
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { DeviceKey, Label, Invitation } from './types.ts'
 import type { createConnection } from './connection.ts'
 import { randomBytes } from 'node:crypto'
-import { createOffer } from './orca-runtime.ts'
+import { createOffer, localEndpoint } from './orca-runtime.ts'
 import { qrSvg } from './qr.ts'
 
 const random = (n: number) => randomBytes(n).toString('base64url')
@@ -13,12 +14,16 @@ const labelKey = (host: string, id: string) => 'device-' + host + '-' + id
 export function createPairing(
   connection: ReturnType<typeof createConnection>,
   storage: OrcaWorkerApi['storage'],
-  issue = createOffer,
+  issue = async (args: Pick<Parameters<typeof createOffer>[0], 'scope' | 'endpoint'>) => {
+    const link = await createOffer(args)
+    if (!localEndpoint()) throw new RelayError('localUnavailable')
+    return link
+  },
 ) {
   const { api } = connection
   async function active() {
     const c = await connection.active()
-    if (!c) throw Error('No active relay')
+    if (!c) throw new RelayError('noRelay')
     return c
   }
   async function devices() {
@@ -33,17 +38,27 @@ export function createPairing(
         }),
     )
   }
+  async function rename({ id, name }: { id: string; name: string }) {
+    if (!/^[A-Za-z0-9_-]{8,32}$/.test(id)) throw new RelayError('deviceMissing')
+    if (name.length > 48 || /[\u0000-\u001f\u007f]/.test(name)) throw new RelayError('invalidName')
+    const c = await active()
+    const { phones } = await api<{ phones: DeviceKey[] }>(c, '/phones')
+    if (!phones.some((d) => d.id === id)) throw new RelayError('deviceMissing')
+    const key = labelKey(c.host, id)
+    const prior = (await storage.get(key)) as Label | null
+    await storage.set(key, { scope: prior?.scope ?? 'mobile', name: name.trim() })
+  }
   async function remove({ id }: { id: string }) {
-    if (!/^[A-Za-z0-9_-]{8,32}$/.test(id)) throw Error('无效设备')
+    if (!/^[A-Za-z0-9_-]{8,32}$/.test(id)) throw new RelayError('deviceMissing')
     const c = await active()
     const result = await api<{ removed: boolean }>(c, '/phones/' + id, 'DELETE')
     await storage.delete(labelKey(c.host, id))
     return result
   }
   async function pair({ scope = 'mobile', name = '' }: Partial<Label> = {}): Promise<Invitation> {
-    if (!['mobile', 'runtime'].includes(scope)) throw Error('请选择手机或电脑')
-    if (typeof name !== 'string' || name.length > 48) throw Error('设备名最多 48 个字符')
-    if (connection.state !== 'connected') throw Error('请等待中继连接')
+    if (!['mobile', 'runtime'].includes(scope)) throw new RelayError('invalid')
+    if (typeof name !== 'string' || name.length > 48) throw new RelayError('invalidName')
+    if (connection.state !== 'connected') throw new RelayError('waiting')
     const generation = connection.generation
     const c = await active(),
       id = random(9),
@@ -54,7 +69,7 @@ export function createPairing(
     try {
       const link = await issue({ scope, endpoint })
       if (connection.generation !== generation || connection.state !== 'connected')
-        throw Error('连接已变化，请重新生成')
+        throw new RelayError('changed')
       const svg = scope === 'mobile' ? qrSvg(link) : null
       await storage.set(labelKey(c.host, id), { name: name.trim(), scope })
       return { id, scope, link, svg }
@@ -62,10 +77,10 @@ export function createPairing(
       try {
         await api(c, path, 'DELETE')
       } catch {
-        throw Error('生成失败，无法清理密钥，请在设备列表撤销 ' + id)
+        throw new RelayError('cleanup', id)
       }
       throw error
     }
   }
-  return { pair, devices, remove }
+  return { pair, devices, remove, rename }
 }

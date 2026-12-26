@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { describe, RelayError } from './i18n.ts'
 import type { OrcaWorkerApi, JsonValue } from 'orca/worker'
 import { createConnection } from './connection.ts'
 import { createPairing } from './pairing.ts'
@@ -10,18 +10,18 @@ export function deactivate() {
   current = null
 }
 function fields(input: JsonValue | undefined) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('请检查输入')
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new RelayError('invalid')
   return input
 }
 export default function activate(orca: OrcaWorkerApi) {
   deactivate()
   const connection = createConnection(orca)
   current = connection
-  const { devices, pair, remove } = createPairing(connection, orca.storage)
+  const { devices, pair, remove, rename } = createPairing(connection, orca.storage)
   const ready = connection.restore().catch(() => connection.fail())
   let busy = false
   async function exclusive(fn: () => unknown) {
-    if (busy) throw Error('正在处理上一个操作，请稍候')
+    if (busy) throw new RelayError('busy')
     busy = true
     try {
       await ready
@@ -35,25 +35,29 @@ export default function activate(orca: OrcaWorkerApi) {
     start: connection.enable,
     stop: connection.disable,
     configure(input) {
-      const { url, token, port } = fields(input)
-      if (typeof url !== 'string' || typeof token !== 'string' || typeof port !== 'number')
-        throw Error('请检查中继设置')
-      return connection.configure({ url, token, port })
+      const { url, token } = fields(input)
+      if (typeof url !== 'string' || (token !== undefined && typeof token !== 'string'))
+        throw new RelayError('invalid')
+      return connection.configure({ url, token })
     },
     pair(input) {
       const { scope, name } = fields(input)
       if ((scope !== 'mobile' && scope !== 'runtime') || typeof name !== 'string')
-        throw Error('请检查配对类型和备注')
+        throw new RelayError('invalid')
       return pair({ scope, name })
+    },
+    rename(input) {
+      const { id, name } = fields(input)
+      if (typeof id !== 'string' || typeof name !== 'string') throw new RelayError('invalid')
+      return rename({ id, name })
     },
     remove(input) {
       const { id } = fields(input)
-      if (typeof id !== 'string') throw Error('请选择要撤销的设备')
+      if (typeof id !== 'string') throw new RelayError('invalid')
       return remove({ id })
     },
   }
   const handlers: Record<string, Handler> = {
-    generate: () => randomBytes(32).toString('base64url'),
     status: async () => ({ active: (await connection.active()) ?? null, state: connection.state }),
     devices,
     phones: devices,
@@ -67,7 +71,8 @@ export default function activate(orca: OrcaWorkerApi) {
             (await (Object.hasOwn(mutations, name) ? exclusive(() => fn(input)) : fn(input))) ?? null,
         }
       } catch (e) {
-        return { error: e instanceof Error ? e.message : '操作失败' }
+        const locale = input && typeof input === 'object' && !Array.isArray(input) ? input.locale : null
+        return { error: describe(e, typeof locale === 'string' ? locale : undefined) }
       }
     })
   }

@@ -1,6 +1,6 @@
 export type Scope = 'mobile' | 'runtime'
-export type Registration = { url: string; port: number; token: string }
-export type Target = { host: string; port: number; origin: string }
+export type Registration = { url: string; token?: string }
+export type Target = { host: string; origin: string }
 export type Label = { scope: Scope; name: string }
 export type DeviceKey = {
   id: string
@@ -11,10 +11,10 @@ export type DeviceKey = {
 }
 export type Invitation = { id: string; link: string; scope: Scope; svg: string | null }
 export type Results = {
-  configure: null
+  configure: null | { needsToken: true; origin: string }
   start: null
   stop: null
-  generate: string
+  rename: null
   status: { active: Target | null; state: string }
   pair: Invitation
   devices: (DeviceKey & Label)[]

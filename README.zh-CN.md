@@ -50,6 +50,26 @@ $cli = "$env:LOCALAPPDATA\Programs\Orca\resources\bin\orca.exe"
 
 </details>
 
+## 2. 连接中继
+
+需要一个[兼容的中继服务](https://github.com/ChocoLZS/y-orac-self-host-relay)。面板跟随 Orca 的界面语言，支持简体中文、繁体中文和英文。
+
+1. 在被控电脑的 **Y Self Host Relay** 面板输入管理员提供的 HTTPS 地址，点击 **连接**。
+2. 首次登记时，按提示输入管理员提供的**注册令牌**，点击 **注册并连接**。令牌用于授权这台电脑使用中继。请勿把它发给手机或其他控制端。
+3. 看到 **已连接** 后即可配对。插件会保存主机密钥，再次连接同一个中继时会复用它。Orca 管理本机监听端口，插件会从当前运行实例自动读取，无需手动指定。
+
+## 3. 配对与设备管理
+
+| 控制端 | 在被控电脑生成邀请 | 在控制端连接 |
+| --- | --- | --- |
+| 手机 | 手机 → 生成二维码和链接 | 在 Orca Mobile 的配对页面扫码，或粘贴链接 |
+| 电脑 | 电脑 → 生成电脑访问链接 | 在设置中选择远程 Orca 服务器，添加服务器并粘贴链接 |
+
+两台电脑互控时，分别生成并交换电脑访问链接。新邀请会替换同类未使用的邀请。配对链接五分钟后从面板隐藏，隐藏不会撤销权限。首次配对可能开启局域网监听，请保留防火墙入站限制。
+
+- **改名**　打开 **中继设备 → 改名**，输入名称后保存。留空恢复默认名称。名称仅保存在本机，改名不会断开连接或更换密钥。
+- **撤销**　在 **中继设备** 中选择设备，点击 **撤销** 并确认。要取消 Orca 授权，还需在 Orca 内移除对应设备。
+
 ## 一图看懂
 
 ![控制端和被控电脑都通过 WSS 主动连接 VPS 上的 HTTP Server](assets/architecture.svg)
@@ -64,37 +84,6 @@ $cli = "$env:LOCALAPPDATA\Programs\Orca\resources\bin\orca.exe"
 手机和电脑使用不同类型的邀请。两台电脑互连需要分别授权。插件不请求桌面自动化权限，但对方可以使用终端，请只授权可信设备。本项目兼容上游协议 3 的主要接口，不提供 Orca Cloud 登录和推送服务。
 
 两台隔离的 Windows Orca Runtime 已通过回环中继完成双向配对。Windows 插件也已通过公网 HTTPS 反代注册到 Linux VPS 并建立 WSS 控制连接。手机扫码、公网端到端会话和 Linux 桌面安装仍需实测。
-
-## 2. 下载自建服务端二进制
-
-使用 systemd 249+ 的 Linux VPS 推荐[一键安装](https://github.com/ChocoLZS/y-orac-self-host-relay/blob/main/README.zh-CN.md#linux-一键安装推荐)。脚本会生成配置并启动服务。在私密终端查看 /etc/y-orac-self-host-relay/relay.toml，把注册令牌填入插件。
-
-手动部署可下载下表中的安装包。在侧栏 **Y Self Host Relay → 连接服务器 → 首次部署服务端 → 生成配置** 获取私有 relay.toml。已有服务时，为每台新增的被控电脑在原数组中追加独立令牌。
-
-| 系统 | x86_64 | ARM64 |
-| --- | --- | --- |
-| Linux (musl) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-linux-x86_64.tar.gz) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-linux-arm64.tar.gz) |
-| Windows | [ZIP](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-windows-x86_64.zip) | — |
-| macOS | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-macos-x86_64.tar.gz) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-macos-arm64.tar.gz) |
-
-[SHA256SUMS](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/SHA256SUMS) · [所有版本](https://github.com/ChocoLZS/y-orac-self-host-relay/releases)
-
-Linux 解压后运行 `./y-orac-self-host-relay ./relay.toml`。用支持 WebSocket 的 HTTP Server 提供 HTTPS，转发到 127.0.0.1:17689。设备密钥包含在 URL 中，请关闭请求路径日志。完整的校验、启动与反代示例见 [服务端部署指南](https://github.com/ChocoLZS/y-orac-self-host-relay/blob/main/README.zh-CN.md)。
-
-## 3. 注册和配对
-
-在插件填入 HTTPS 根地址，例如 `https://orca.example.com`、该电脑对应的注册令牌，以及本地 Orca WebSocket 端口（通常为 6768）。点击 **注册并启动**。等到显示 **已连接**。
-
-| 控制端 | 在被控端生成邀请 | 在控制端连接 |
-| --- | --- | --- |
-| 手机 | 手机 → 生成二维码和链接 | 在 Orca Mobile 的 Pair 页面扫码，或粘贴复制的链接 |
-| 电脑 | 电脑 → 生成电脑访问链接 | 在 Settings → Remote Orca Servers → Add Server 粘贴链接 |
-
-两台电脑互控时，A、B 都要注册主机。A 将自己的电脑访问链接交给 B，B 再生成自己的链接交给 A。两个方向可分别撤销。可选设备备注只保存在被控端。
-
-首次网络配对可能让 Orca 开启局域网监听。保持防火墙入站限制，无需向公网开放 6768。二维码和链接五分钟后从面板隐藏，隐藏不会撤销权限，重新生成会替换待使用的邀请。切换服务器后要重新配对。
-
-撤销时在插件面板点击 **刷新 → 撤销**，再到 Orca 移除该设备的授权。重启 Orca 后打开面板，确认主机已连接。
 
 ## 开发和发版
 

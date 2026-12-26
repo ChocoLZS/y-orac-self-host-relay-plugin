@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <meta charset="utf-8" />
   <style>
     :root {
@@ -103,10 +103,27 @@
     details {
       margin: 11px 0;
     }
-    details > details {
-      padding: 8px 12px;
-      background: #8881;
-      border-radius: 7px;
+    .device {
+      border-bottom: 1px solid var(--line);
+      padding: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    .device .row {
+      margin: 7px 0 0;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+    .device .row button {
+      padding: 4px 10px;
+    }
+    .device .row .danger {
+      margin-left: auto;
+    }
+    #actions > .row {
+      flex-wrap: wrap;
+    }
+    #status {
+      text-align: center;
     }
     section {
       border-top: 1px solid var(--line);
@@ -140,11 +157,7 @@
       color: #d56840;
       overflow-wrap: anywhere;
     }
-    #devices .row {
-      margin: 10px 0;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--line);
-    }
+
     #devices small {
       display: block;
     }
@@ -161,58 +174,60 @@
     }
   </style>
   <div class="row">
-    <h2>自建中继</h2>
-    <span id="status" role="status">检查中</span>
+    <h2 data-text="heading"></h2>
+    <span id="status" role="status" data-text="checking"></span>
   </div>
   <p id="server" class="muted"></p>
   <details id="setup" open>
-    <summary>连接服务器</summary>
-    <details>
-      <summary>首次部署服务端</summary>
-      <p class="muted">
-        生成配置后，在 VPS 上把它保存为 relay.toml 并启动服务。已有配置请只追加新令牌。
-      </p>
-      <button id="generate">生成配置</button
-      ><textarea id="config" aria-label="服务器配置" rows="5" readonly hidden></textarea>
-    </details>
-    <label>中继地址<input id="url" placeholder="https://orca.example.com" autocomplete="off" /></label>
+    <summary id="setupTitle" data-text="setupTitle"></summary>
     <label
-      >注册令牌<input id="token" type="password" placeholder="来自 relay.toml" autocomplete="off"
+      ><span data-text="address"></span
+      ><input id="url" type="url" placeholder="https://orca.example.com" autocomplete="off"
     /></label>
-    <label>本机 Orca 端口<input type="number" min="1" max="65535" id="port" value="6768" /></label>
-    <button id="save" class="primary">注册并启动</button>
+    <div id="registration" hidden>
+      <label
+        ><span data-text="tokenLabel"></span
+        ><input id="token" type="password" autocomplete="off" aria-describedby="tokenHint"
+      /></label>
+      <p id="tokenHint" class="muted" data-text="tokenHint"></p>
+    </div>
+    <button id="save" class="primary" data-text="connect"></button>
   </details>
   <p id="error" role="alert"></p>
   <div id="actions" hidden>
-    <div class="row"><button id="start">启动</button><button id="stop">停止中继</button></div>
+    <div class="row">
+      <button id="start" data-text="start"></button><button id="stop" data-text="stop"></button>
+    </div>
     <section>
-      <h3>添加控制端</h3>
-      <div id="choices" role="group" aria-label="控制端类型">
-        <button id="mobile" aria-pressed="true">手机</button
-        ><button id="runtime" aria-pressed="false">电脑</button>
+      <h3 data-text="add"></h3>
+      <div id="choices" role="group">
+        <button id="mobile" aria-pressed="true" data-text="mobile"></button>
+        <button id="runtime" aria-pressed="false" data-text="runtime"></button>
       </div>
       <p id="help" class="muted"></p>
       <label
-        >设备备注 <small>仅保存在本机</small
-        ><input id="name" maxlength="48" placeholder="可选，例如我的手机"
-      /></label>
-      <button id="pair" class="primary" disabled>生成二维码和链接</button>
+        ><span data-text="deviceName"></span> <small data-text="localOnly"></small>
+        <input id="name" maxlength="48" />
+      </label>
+      <button id="pair" class="primary" disabled></button>
       <div id="invite" hidden>
         <div id="qr"></div>
-        <div class="row"><button id="copy">复制配对链接</button><button id="hide">隐藏</button></div>
+        <div class="row">
+          <button id="copy" data-text="copy"></button><button id="hide" data-text="hide"></button>
+        </div>
         <p id="copied" role="status" class="muted"></p>
-        <textarea readonly hidden rows="3" id="link" aria-label="手动复制配对链接"></textarea>
-        <small>链接包含访问凭据。仅发给受信任的设备。隐藏只会清除面板内容，不会撤销权限。</small>
+        <textarea readonly hidden rows="3" id="link"></textarea>
+        <small data-text="private"></small>
       </div>
-      <p class="muted">新邀请会替换同类待用邀请。首次配对可能开启本机局域网监听。</p>
+      <p class="muted" data-text="pairingNote"></p>
     </section>
     <section>
       <div class="row">
-        <h3>中继设备</h3>
-        <button id="list">刷新</button>
+        <h3 data-text="devices"></h3>
+        <button id="list" data-text="refresh"></button>
       </div>
       <div id="devices"></div>
-      <small>撤销会断开此密钥的中继连接。要取消 Orca 授权，请同时在 Orca 中移除设备。</small>
+      <small data-text="revokeNote"></small>
     </section>
   </div>
   <script type="module" src="./src/panel.ts"></script>

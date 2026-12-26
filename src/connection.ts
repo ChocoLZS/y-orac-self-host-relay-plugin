@@ -2,9 +2,15 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import type { Target, Registration } from './types.ts'
 import { randomBytes, createHash } from 'node:crypto'
 import { createBridge } from './bridge.ts'
+import { RelayError } from './i18n.ts'
 const random = (bytes = 32) => randomBytes(bytes).toString('base64url')
 export function normalize(raw: string) {
-  const u = new URL(raw.trim())
+  let u: URL
+  try {
+    u = new URL(raw.trim())
+  } catch {
+    throw new RelayError('invalidUrl')
+  }
   if (
     u.username ||
     u.password ||
@@ -13,7 +19,7 @@ export function normalize(raw: string) {
     u.pathname !== '/' ||
     !(u.protocol === 'https:' || (u.protocol === 'http:' && u.hostname === '127.0.0.1'))
   )
-    throw Error('请输入 HTTPS 根地址，本机测试可使用 http://127.0.0.1:17689')
+    throw new RelayError('invalidUrl')
   return u.origin
 }
 async function request<T = unknown>(
@@ -32,9 +38,13 @@ async function request<T = unknown>(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw new RelayError('unreachable')
   })
-  if (!response.ok) throw Error('中继返回 HTTP ' + response.status)
-  return response.json() as Promise<T>
+  if (!response.ok) throw new RelayError('http', String(response.status))
+  return response.json().catch(() => {
+    throw new RelayError('incompatible')
+  }) as Promise<T>
 }
 export function createConnection(orca: OrcaWorkerApi) {
   let state = 'stopped',
@@ -47,7 +57,10 @@ export function createConnection(orca: OrcaWorkerApi) {
     bridge.stop()
     state = 'stopped'
   }
-  const active = () => orca.storage.get('active') as Promise<Target | null>
+  async function active(): Promise<Target | null> {
+    const saved = (await orca.storage.get('active')) as Target | null
+    return saved ? { host: saved.host, origin: saved.origin } : null
+  }
   const secret = (id: string) => orca.secrets.get('host-' + id)
   const api = async <T = unknown>(c: Target, path: string, method?: string, body?: unknown) =>
     request<T>(c.origin, '/v1/hosts/' + c.host + path, await secret(c.host), method, body)
@@ -55,34 +68,61 @@ export function createConnection(orca: OrcaWorkerApi) {
     stop()
     const current = generation
     const c = await active()
-    if (!c) throw Error('请先添加中继')
+    if (!c) throw new RelayError('noRelay')
     const key = await secret(c.host)
-    if (!key) throw Error('找不到主机密钥，请重新注册')
+    if (!key) throw new RelayError('missingKey')
     if (current !== generation) return
     state = 'connecting'
     bridge.start(c, key)
   }
-  async function configure({ url, token, port }: Registration) {
+  async function configure({ url, token }: Registration) {
     const origin = normalize(url)
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('端口无效')
-    if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) throw Error('注册令牌格式错误')
+    if (token && !/^[A-Za-z0-9_-]{32,256}$/.test(token)) throw new RelayError('invalidToken')
     if (
       orca.host.has?.('secrets.protection') &&
       (await orca.host.call('secrets.protection', {})).status === 'unavailable'
     )
-      throw Error('请先启用系统密钥环')
+      throw new RelayError('keyring')
     const health = await request<{ implementation: string; protocol: number }>(origin, '/health')
-    if (health.implementation !== 'y-orac-self-host-relay' || health.protocol !== 3)
-      throw Error('中继版本不兼容')
+    if (health?.implementation !== 'y-orac-self-host-relay' || health.protocol !== 3)
+      throw new RelayError('incompatible')
     const slot = 'id-' + createHash('sha256').update(origin).digest('hex').slice(0, 20)
     const existing = await orca.storage.get(slot)
     const host = typeof existing === 'string' ? existing : random(18)
-    const key = (await secret(host)) || random()
-    await request(origin, '/v1/hosts/' + host + '/register', token, 'POST', { key })
-    await orca.secrets.set('host-' + host, key)
-    await orca.storage.set(slot, host)
-    await orca.storage.set('active', { host, origin, port })
+    const key = typeof existing === 'string' ? await secret(host) : null
+    let authorized = false
+    if (key) {
+      try {
+        await request(origin, '/v1/hosts/' + host + '/phones', key)
+        authorized = true
+      } catch (error) {
+        if (!(
+          error instanceof RelayError &&
+          error.key === 'http' &&
+          ['401', '403', '404'].includes(error.detail)
+        ))
+          throw error
+      }
+    }
+    if (!authorized) {
+      if (!token) return { needsToken: true, origin }
+      const newKey = key || random()
+      try {
+        await request(origin, '/v1/hosts/' + host + '/register', token, 'POST', { key: newKey })
+      } catch (error) {
+        if (error instanceof RelayError && error.key === 'http' && error.detail === '403')
+          throw new RelayError('invalidToken', '(HTTP 403)')
+        throw error
+      }
+      await orca.secrets.set('host-' + host, newKey)
+      await orca.storage.set(slot, host)
+    }
+    const current = await active()
+    if (authorized && current?.host === host && current.origin === origin && state === 'connected')
+      return null
+    await orca.storage.set('active', { host, origin })
     await enable()
+    return null
   }
   async function enable() {
     await start()

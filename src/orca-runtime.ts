@@ -1,7 +1,8 @@
+import { RelayError } from './i18n.ts'
 import type { Scope } from './types.ts'
 import { homedir } from 'node:os'
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
 
 /** Candidate locations of the bundled `orca` CLI, most specific first. */
@@ -108,8 +109,8 @@ export async function createOffer({
   cli?: string | null
   run?: typeof runCli
 }): Promise<string> {
-  if (scope !== 'mobile' && scope !== 'runtime') throw Error('无效配对类型')
-  if (!cli) throw Error('未找到 Orca CLI，请检查安装路径')
+  if (scope !== 'mobile' && scope !== 'runtime') throw new RelayError('invalid')
+  if (!cli) throw new RelayError('cliMissing')
   const args = [
     'pair',
     ...(scope === 'mobile' ? ['--mobile'] : []),
@@ -127,7 +128,7 @@ export async function createOffer({
     if (code !== 0) throw Error()
     offer = parseCliJson(stdout)
   } catch {
-    throw Error('无法生成邀请，请检查本机 Orca 是否已启动并支持此配对类型')
+    throw new RelayError('offerFailed')
   }
   if (
     !offer?.available ||
@@ -136,6 +137,35 @@ export async function createOffer({
     typeof offer.pairingUrl !== 'string' ||
     !offer.pairingUrl.startsWith('orca://pair?')
   )
-    throw Error('Orca 返回的配对类型或中继地址不匹配，已拒绝该邀请')
+    throw new RelayError('mismatch')
   return offer.pairingUrl
+}
+
+// Read transport metadata on each session, since pairing or restarting can change
+// the listener. Never pass through the discovery file's authToken, host or path.
+export function localEndpoint(profile = process.env.ORCA_USER_DATA_PATH): string | null {
+  if (!profile) {
+    const home = homedir()
+    profile =
+      process.platform === 'win32'
+        ? join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'Orca')
+        : process.platform === 'darwin'
+          ? join(home, 'Library', 'Application Support', 'Orca')
+          : join(process.env.XDG_CONFIG_HOME || join(home, '.config'), 'Orca')
+  }
+  try {
+    const metadata = JSON.parse(readFileSync(join(profile, 'orca-runtime.json'), 'utf8'))
+    if (!Array.isArray(metadata.transports)) return null
+    for (const transport of metadata.transports) {
+      if (transport?.kind !== 'websocket' || typeof transport.endpoint !== 'string') continue
+      const match = /^ws:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):(\d{1,5})\/?$/.exec(
+        transport.endpoint,
+      )
+      if (!match || Number(match[2]) < 1 || Number(match[2]) > 65535) continue
+      return 'ws://' + (match[1].startsWith('[') ? '[::1]' : '127.0.0.1') + ':' + Number(match[2])
+    }
+  } catch {
+    // The runtime might be starting. Fail closed and retry on the next session.
+  }
+  return null
 }

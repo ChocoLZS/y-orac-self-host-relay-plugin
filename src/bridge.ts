@@ -1,5 +1,6 @@
 // Direct v2 compatibility and socket roles follow the MIT Cloudflare Relay plugin.
 // See LICENSE.upstream. This worker runs in Orca's Node process, never in the panel.
+import { localEndpoint } from './orca-runtime.ts'
 import type { Target } from './types.ts'
 type Host = Target & { key: string }
 type Session = { remote: WebSocket; local?: WebSocket; deadline: ReturnType<typeof setTimeout> }
@@ -70,7 +71,9 @@ export function createBridge(setState: (state: string) => void) {
       if (!pair.local) {
         // Both desktop Runtime and mobile direct pairing start with this Orca v2 hello.
         if (!validHello(data)) return finish(pair, 4001)
-        const local = new WebSocket('ws://127.0.0.1:' + host.port)
+        const endpoint = localEndpoint()
+        if (!endpoint) return finish(pair, 4008)
+        const local = new WebSocket(endpoint)
         pair.local = local
         local.binaryType = 'arraybuffer'
         local.onclose = (e) => finish(pair, e.code)

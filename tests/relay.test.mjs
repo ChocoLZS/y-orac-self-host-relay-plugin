@@ -20,10 +20,19 @@ test('origin and pairing QR', () => {
 })
 test('plugin, real relay, mobile frames and live revocation', { timeout: 20000 }, async (t) => {
   const tmp = mkdtempSync(join(tmpdir(), 'y-relay-'))
+  const oldProfile = process.env.ORCA_USER_DATA_PATH
+  process.env.ORCA_USER_DATA_PATH = tmp
+  t.after(() => {
+    if (oldProfile === undefined) delete process.env.ORCA_USER_DATA_PATH
+    else process.env.ORCA_USER_DATA_PATH = oldProfile
+  })
   const owner = token()
   const file = join(tmp, 'test.toml')
   writeFileSync(file, 'listen="127.0.0.1:0"\nstate="db.json"\nowner_tokens=["' + owner + '"]')
-  const exe = process.env.RELAY_BIN || '../y-orac-self-host-relay/target/release/y-orac-self-host-relay' + (process.platform === 'win32' ? '.exe' : '')
+  const exe =
+    process.env.RELAY_BIN ||
+    '../y-orac-self-host-relay/target/release/y-orac-self-host-relay' +
+      (process.platform === 'win32' ? '.exe' : '')
   const echo = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   let connections = 0
   echo.on('connection', (ws) => {
@@ -67,12 +76,22 @@ test('plugin, real relay, mobile frames and live revocation', { timeout: 20000 }
     commands: { register() {} },
   })
   const port = echo.address().port
-  assert.match((await handlers.configure({ url, token: token(), port })).error, /403/)
-  assert.deepEqual(await handlers.configure({ url, token: owner, port }), { result: null })
+  assert.equal((await handlers.configure({ url })).result.needsToken, true)
+  assert.equal(store.size, 0)
+  assert.match((await handlers.configure({ url, token: token() })).error, /403/)
+  assert.match((await handlers.configure({ url, token: 'short', locale: 'zh-CN' })).error, /注册令牌/)
+  assert.deepEqual(await handlers.configure({ url, token: owner }), { result: null })
   for (let i = 0; i < 80 && (await handlers.status()).result.state !== 'connected'; i++) await delay(50)
   assert.equal((await handlers.status()).result.state, 'connected')
   const { host } = store.get('active'),
     key = secrets.get('host-' + host)
+  assert.equal(store.get('active').port, undefined)
+  assert.equal(JSON.stringify([...store, ...secrets]).includes(owner), false)
+  // Model an existing 1.0.1 host with an obsolete port.
+  store.get('active').port = 1
+  assert.equal((await handlers.configure({ url })).result, null)
+  assert.equal((await handlers.status()).result.active.port, undefined)
+  assert.equal(secrets.get('host-' + host), key)
   const api = (path, method = 'GET', body, credential = key) =>
     fetch(url + '/v1/hosts/' + host + path, {
       method,
@@ -121,7 +140,14 @@ test('plugin, real relay, mobile frames and live revocation', { timeout: 20000 }
       assert.deepEqual(data, Buffer.from(frame))
     }
   }
+  writeFileSync(
+    join(tmp, 'orca-runtime.json'),
+    JSON.stringify({ transports: [{ kind: 'websocket', endpoint: 'ws://0.0.0.0:' + port }] }),
+  )
   await roundtrip()
+  assert.equal((await handlers.rename({ id, name: ' Phone ' })).result, null)
+  assert.equal((await handlers.phones()).result[0].name, 'Phone')
+  assert.equal(client.readyState, WebSocket.OPEN)
   assert.equal((await handlers.phones()).result[0].connected, 1)
   if (process.env.ORCA_REFERENCE) {
     const { WorkerRelayBridge } = await import(

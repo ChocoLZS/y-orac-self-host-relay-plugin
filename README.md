@@ -1,6 +1,6 @@
 # Y Self Host Relay · Orca Plugin
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [Simplified Chinese](README.zh-CN.md)
 
 > Connect Orca Mobile or another Orca Desktop through your own Rust relay.
 
@@ -42,6 +42,26 @@ On Linux use orca-ide and unlock your OS keyring. This trusted worker invokes th
 
 </details>
 
+## 2. Connect to a relay
+
+You need access to a [compatible relay](https://github.com/ChocoLZS/y-orac-self-host-relay). The panel follows Orca's interface language and supports English, Simplified Chinese and Traditional Chinese.
+
+1. In **Y Self Host Relay** on the host computer, enter the HTTPS URL from your relay administrator and click **Connect**.
+2. If prompted on first use, enter the **registration token** from the administrator and click **Register and connect**. This authorizes the host computer to use the relay. Keep the token private.
+3. Once the panel shows **Connected**, create a pairing invitation. On later connections the plugin reuses its saved host key. Orca manages the local listener and the plugin reads its address from the active Orca profile.
+
+## 3. Pair and manage devices
+
+| Client | Generate on the host | Connect on the client |
+| --- | --- | --- |
+| Phone | Phone → Create QR code and link | In Orca Mobile → Pair, scan the QR code or paste the link. |
+| Desktop | Desktop → Create desktop link | In Settings → Remote Orca Servers → Add Server, paste the link. |
+
+For mutual access, exchange separate desktop invitations. Each new invitation replaces the unused one of the same type. The panel hides links after five minutes. Hiding them does not revoke access. First pairing may enable LAN listening. Keep inbound firewall rules restrictive.
+
+- **Rename** a device in **Relay devices**. Save a local name or leave it blank to restore the default. This keeps the device key and connection intact.
+- **Revoke** the key in **Relay devices** to disconnect it. To remove Orca access as well, remove the device in Orca.
+
 ## How it works at a glance
 
 ![Client and desktop connect outbound to the HTTP server on your VPS](assets/architecture.svg)
@@ -56,35 +76,6 @@ On Linux use orca-ide and unlock your OS keyring. This trusted worker invokes th
 The plugin supports mobile pairing and two-way **Orca Runtime** access. Two-way access requires two independent grants. No desktop automation grant is requested. A runtime client can still open terminals. The relay implements the relevant protocol 3 routes of the Cloudflare Relay plugin. It provides neither Orca Cloud login nor push delivery.
 
 Two Windows runtimes paired in both directions over a loopback relay. A Windows plugin also registered and kept a WSS control connection to a Linux VPS through an HTTPS reverse proxy. Physical phone pairing, end-to-end sessions over public WSS and Linux desktop installation still need testing.
-
-## 2. Download a self-hosted server binary
-
-On a Linux VPS with systemd 249+, use the [one-line installer](https://github.com/ChocoLZS/y-orac-self-host-relay#quick-install-on-linux-recommended). It creates the configuration and starts the service. Enter a token from /etc/y-orac-self-host-relay/relay.toml in the plugin and keep that file private.
-
-For manual deployment, download the archive for the VPS below. In **Y Self Host Relay → 连接服务器 → 首次部署服务端 → 生成配置**, generate a private relay.toml. For an existing deployment, append one independent token per additional desktop.
-
-| Platform | x86_64 | ARM64 |
-| --- | --- | --- |
-| Linux (musl) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-linux-x86_64.tar.gz) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-linux-arm64.tar.gz) |
-| Windows | [ZIP](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-windows-x86_64.zip) | — |
-| macOS | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-macos-x86_64.tar.gz) | [tar.gz](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/y-orac-self-host-relay-macos-arm64.tar.gz) |
-
-[SHA256SUMS](https://github.com/ChocoLZS/y-orac-self-host-relay/releases/latest/download/SHA256SUMS) · [All releases](https://github.com/ChocoLZS/y-orac-self-host-relay/releases)
-
-Extract the Linux archive and run `./y-orac-self-host-relay ./relay.toml`. Put an HTTPS server with WebSocket support in front of 127.0.0.1:17689. Disable URL logging because device credentials appear in the request path. The [server guide](https://github.com/ChocoLZS/y-orac-self-host-relay) covers verification, deployment and reverse proxy setup.
-
-## 3. Pair
-
-Enter the HTTPS origin, registration token and local Orca port (usually 6768). Click **注册并启动**, then wait for **已连接**.
-
-| Client | Generate on the host | Connect on the client |
-| --- | --- | --- |
-| Phone | 手机 → 生成二维码和链接 | In Orca Mobile → Pair, scan or paste the copied link. |
-| Desktop | 电脑 → 生成电脑访问链接 | In Settings → Remote Orca Servers → Add Server, paste the access link. |
-
-For mutual access, repeat in the opposite direction using the other host's own runtime link. Keep links private. The panel hides them after five minutes. Hiding does not revoke access. Orca may enable LAN listening on first pairing. Keep the firewall closed to unsolicited inbound connections.
-
-Click **刷新 → 撤销** to revoke the device key, then remove the device authorization in Orca. After restarting Orca, open the panel to confirm that the host is connected.
 
 ## Development and releases
 

@@ -1,5 +1,7 @@
 # 发布流程
 
+> 每次测试结束后，先向仓库所有者汇报改动、测试结果和未验证项。只有在所有者明确同意本次发版后，才可以推送版本标签、触发发布工作流或创建 Release。以往版本的授权不适用于新版本。
+
 插件与中继服务独立发版。插件仓库只提交 TypeScript 源码、面板、文档与开发工具。
 
 1. 从最新 main 创建发布提交。修改 orca-plugin.json 的 version，保留与 GitHub 仓库所有者一致的 publisher。运行 npm ci、orca plugin types .、npm run typecheck、npm test、npm run build 和 orca plugin validate .。

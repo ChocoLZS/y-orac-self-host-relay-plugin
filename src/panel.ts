@@ -1,17 +1,16 @@
+import { translator, type Message } from './i18n.ts'
 import type { Scope, Invitation, Results } from './types.ts'
 
 type Elements = {
   url: HTMLInputElement
   token: HTMLInputElement
-  port: HTMLInputElement
   name: HTMLInputElement
   setup: HTMLDetailsElement
-  config: HTMLTextAreaElement
   link: HTMLTextAreaElement
 }
 type Field<K extends string> = K extends keyof Elements
   ? Elements[K]
-  : K extends 'mobile' | 'runtime' | 'start' | 'stop' | 'pair' | 'copy' | 'list' | 'generate' | 'save'
+  : K extends 'mobile' | 'runtime' | 'start' | 'stop' | 'pair' | 'copy' | 'list' | 'save'
     ? HTMLButtonElement
     : HTMLElement
 function el<K extends string>(id: K) {
@@ -23,20 +22,28 @@ let scope: Scope = 'mobile',
   online = false,
   invitation: Invitation | null = null,
   timer: ReturnType<typeof setTimeout> | undefined
+const locale = orca.locale || navigator.language || 'en'
+const t = translator(locale)
+document.documentElement.lang = locale
+document.querySelectorAll<HTMLElement>('[data-text]').forEach((node) => {
+  node.textContent = t(node.dataset.text as Message)
+})
+el('choices').setAttribute('aria-label', t('kind'))
+el('link').setAttribute('aria-label', t('manual'))
 const states: Record<string, string> = {
-  starting: '正在连接',
-  connecting: '正在连接',
-  connected: '已连接',
-  stopped: '已停止',
-  reconnecting: '重连中',
-  error: '连接失败',
-  exited: '进程退出',
+  connecting: t('connecting'),
+  connected: t('connected'),
+  stopped: t('stopped'),
+  reconnecting: t('reconnecting'),
+  error: t('error'),
 }
 async function call<K extends keyof Results>(
   name: K,
   input: Record<string, string | number> = {},
 ): Promise<Results[K]> {
-  const r = (await orca.plugin.request(name, input, { timeoutMs: 45000 })) as {
+  const r = (await orca.plugin.request(name, { ...input, locale }, { timeoutMs: 45000 }).catch(() => {
+    throw Error(t('failed'))
+  })) as {
     error?: string
     result: Results[K]
   }
@@ -64,16 +71,15 @@ function select(kind: Scope) {
   const mobile = scope === 'mobile'
   el('mobile').setAttribute('aria-pressed', String(mobile))
   el('runtime').setAttribute('aria-pressed', String(!mobile))
-  el('name').placeholder = mobile ? '可选，例如我的手机' : '可选，例如办公室电脑'
-  el('help').textContent = mobile
-    ? '在 Orca Mobile 的 Pair 页面扫码或粘贴链接。'
-    : '在另一台电脑打开 Settings → Remote Orca Servers → Add Server，粘贴访问链接。对方可使用本机终端，请谨慎授权。'
-  el('pair').textContent = mobile ? '生成二维码和链接' : '生成电脑访问链接'
+  el('name').placeholder = t(mobile ? 'phoneExample' : 'desktopExample')
+  el('help').textContent = t(mobile ? 'phoneHelp' : 'desktopHelp')
+  el('pair').textContent = t(mobile ? 'phonePair' : 'desktopPair')
 }
 async function refresh() {
   const { active, state } = await call('status')
   online = state === 'connected'
-  el('status').textContent = active ? states[state] || state : '尚未注册'
+  el('status').textContent = active ? states[state] || t('checking') : t('newHost')
+  el('setupTitle').textContent = t(active ? 'changeRelay' : 'setupTitle')
   el('status').dataset.online = String(online)
   el('actions').hidden = !active
   el('server').textContent = active?.origin || ''
@@ -82,7 +88,7 @@ async function refresh() {
     hide()
     activeId = active.host
     el('url').value = active.origin
-    el('port').value = String(active.port)
+    resetRegistration()
     el('setup').open = false
     await devices()
   }
@@ -98,7 +104,7 @@ function bind(btn: HTMLButtonElement, fn: () => Promise<void>) {
     try {
       await fn()
     } catch (e) {
-      el('error').textContent = e instanceof Error ? e.message : String(e)
+      el('error').textContent = e instanceof Error ? e.message : t('failed')
     } finally {
       pending = false
       btn.disabled = false
@@ -111,53 +117,106 @@ async function devices() {
   const list = await call('devices')
   if (host !== activeId) return
   el('devices').replaceChildren()
-  if (!list.length) el('devices').textContent = '尚未生成设备密钥'
+  if (!list.length) el('devices').textContent = t('empty')
   for (const d of list) {
-    const row = document.createElement('div'),
-      info = document.createElement('div'),
-      detail = document.createElement('small'),
-      btn = document.createElement('button')
-    row.className = 'row'
-    const kind = d.scope === 'runtime' ? '电脑' : '手机'
+    const row = document.createElement('div')
+    row.className = 'device'
+    const info = document.createElement('strong')
+    const kind = t(d.scope === 'runtime' ? 'runtime' : 'mobile')
     info.textContent = d.name || kind + ' · ' + d.id
+    const detail = document.createElement('small')
     detail.textContent =
       (d.name ? kind + ' · ' + d.id + ' · ' : '') +
-      (d.connected ? '在线' : d.firstSeen ? '离线' : '尚未连接')
-    info.append(detail)
-    btn.textContent = '撤销'
-    bind(btn, async () => {
-      if (btn.textContent === '撤销') {
-        btn.textContent = '确认撤销'
-        setTimeout(() => (btn.textContent = '撤销'), 4000)
+      t(d.connected ? 'online' : d.firstSeen ? 'offline' : 'unused')
+    const actions = document.createElement('div')
+    actions.className = 'row'
+    function button(label: Message) {
+      const btn = document.createElement('button')
+      btn.textContent = t(label)
+      return btn
+    }
+    const edit = button('rename'),
+      revoke = button('revoke')
+    revoke.className = 'danger'
+    actions.append(edit, revoke)
+    let confirming = false
+    function resetRevoke() {
+      confirming = false
+      revoke.textContent = t('revoke')
+    }
+    bind(revoke, async () => {
+      if (!confirming) {
+        confirming = true
+        revoke.textContent = t('confirm')
+        setTimeout(resetRevoke, 4000)
         return
       }
       await call('remove', { id: d.id })
       if (invitation?.id === d.id) hide()
       await devices()
     })
-    row.append(info, btn)
+    edit.onclick = () => {
+      if (pending) return
+      resetRevoke()
+      const input = document.createElement('input')
+      input.value = d.name
+      input.maxLength = 48
+      input.setAttribute('aria-label', t('deviceName'))
+      const hint = document.createElement('small')
+      hint.textContent = t('clearLabel')
+      const save = button('save'),
+        cancel = button('cancel')
+      const buttons = document.createElement('div')
+      buttons.className = 'row'
+      buttons.append(save, cancel)
+      row.replaceChildren(info, input, hint, buttons)
+      cancel.onclick = () => {
+        if (!pending) row.replaceChildren(info, detail, actions)
+      }
+      bind(save, async () => {
+        await call('rename', { id: d.id, name: input.value.trim() })
+        await devices()
+      })
+      input.onkeydown = (event) => {
+        if (event.isComposing) return
+        if (event.key === 'Enter') save.click()
+        if (event.key === 'Escape') cancel.click()
+      }
+      input.focus()
+      input.select()
+    }
+    row.append(info, detail, actions)
     el('devices').append(row)
   }
 }
-bind(el('generate'), async () => {
-  const t = await call('generate')
-  el('token').value = t
-  el('config').hidden = false
-  el('config').value =
-    'listen = "127.0.0.1:17689"\nstate = "data/hosts.json"\nowner_tokens = ["' + t + '"]'
-})
-bind(el('save'), async () => {
-  hide()
-  await call('configure', {
-    url: el('url').value,
-    token: el('token').value.trim(),
-    port: Number(el('port').value),
-  })
-  el('config').hidden = true
-  el('config').value = ''
+function resetRegistration() {
+  el('registration').hidden = true
   el('token').value = ''
-  el('setup').open = false
-  await refresh()
+  el('save').textContent = t('connect')
+}
+el('url').oninput = resetRegistration
+bind(el('save'), async () => {
+  const url = el('url').value.trim()
+  const token = el('registration').hidden ? '' : el('token').value.trim()
+  if (!el('registration').hidden && !token) throw Error(t('invalidToken'))
+  el('url').disabled = true
+  el('token').disabled = true
+  try {
+    const response = await call('configure', token ? { url, token } : { url })
+    if (response?.needsToken) {
+      el('url').value = response.origin
+      el('registration').hidden = false
+      el('save').textContent = t('register')
+      return
+    }
+    hide()
+    resetRegistration()
+    el('setup').open = false
+    await refresh()
+  } finally {
+    el('url').disabled = el('token').disabled = false
+    if (!el('registration').hidden) el('token').focus()
+  }
 })
 for (const name of ['start', 'stop'] as const)
   bind(el(name), async () => {
@@ -184,7 +243,7 @@ el('copy').onclick = async () => {
   if (!offer) return
   try {
     await navigator.clipboard.writeText(offer.link)
-    if (invitation === offer) el('copied').textContent = '已复制，请在控制端粘贴。'
+    if (invitation === offer) el('copied').textContent = t('copied')
   } catch {
     if (invitation !== offer) return
     const box = el('link')
@@ -192,14 +251,14 @@ el('copy').onclick = async () => {
     box.hidden = false
     box.focus()
     box.select()
-    el('copied').textContent = '无法直接访问剪贴板，请复制已选中的完整链接。'
+    el('copied').textContent = t('clipboard')
   }
 }
 select('mobile')
 
 const poll = () => {
   if (!pending)
-    refresh().catch((e) => (el('error').textContent = e instanceof Error ? e.message : String(e)))
+    refresh().catch((e) => (el('error').textContent = e instanceof Error ? e.message : t('failed')))
 }
 poll()
 setInterval(poll, 3000)
