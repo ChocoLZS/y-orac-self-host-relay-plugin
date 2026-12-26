@@ -8,23 +8,23 @@
 
 ## 1. 推荐安装方式
 
-只在需要被远程访问的电脑上安装。使用 Orca Desktop 1.4.248 或更新版本，确保这台电脑上的 Git 能访问 GitHub。
+在每台被控电脑上使用 Orca Desktop 1.4.248 或更新版本。只负责控制的手机或电脑无需安装插件。
 
-1. 打开 **Settings → Plugins → Add plugin → From a Git URL…**。
-2. 粘贴下面的仓库地址，选择 **Install**。省略版本号时 Orca 会选择最新发布标签。
-3. 确认发布者是 `chocolzs`，检查权限和指纹后启用插件。打开侧栏的 **Y Self Host Relay**。
+1. 打开 [Orca 社区插件页面](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin)，点击 **Open in Orca**。
+2. 核对插件名 **Y Self Host Relay** 和发布者 `chocolzs`。这是社区插件，页面标记为 **Community · unreviewed**。
+3. 检查完整访问权限和指纹后安装并启用。在侧栏打开 **Y Self Host Relay**。
+
+也可以通过内置社区目录安装。第一次执行会列出权限和批准指纹，核对后执行 Orca 返回的批准命令。Linux 请将 `orca` 换成 `orca-ide`，并解锁系统密钥环。
+
+~~~sh
+orca plugin install chocolzs.y-orac-self-host-relay --catalog community
+~~~
+
+如果目录尚未同步，请在 **Settings → Plugins → Add plugin → From a Git URL…** 粘贴以下地址并选择 **Install**。Orca 会使用最新版本标签。任选一种安装方式即可。
 
 ~~~text
 https://github.com/ChocoLZS/y-orac-self-host-relay-plugin
 ~~~
-
-也可在终端安装。第一次执行会列出权限和批准指纹，请核对后执行 Orca 返回的批准命令。Linux 将 `orca` 换成 `orca-ide`，并解锁系统密钥环。
-
-~~~sh
-orca plugin install ChocoLZS/y-orac-self-host-relay-plugin
-~~~
-
-[查看 Orca 社区目录收录状态](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin)。收录后也可以在 **Settings → Plugins** 的社区目录搜索 **Y Self Host Relay**，核对作者后安装。两种方式任选一种即可。
 
 **权限与数据**　插件以当前系统用户身份运行，调用本机 Orca CLI 生成邀请，连接本机 Orca 和指定中继。插件存储保存主机设置和设备备注，Orca 的密钥存储保存主机密钥。电脑访问链接允许使用终端，请仅与可信设备分享。
 

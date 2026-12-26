@@ -8,23 +8,23 @@ Install a TypeScript plugin on each desktop you want to reach. Clients use the s
 
 ## 1. Recommended installation
 
-Install on each desktop you want to reach. Use Orca Desktop 1.4.248 or newer with Git access to GitHub on that host.
+Use Orca Desktop 1.4.248 or newer on each computer you want to reach. A phone or desktop used only as a controller needs no plugin.
 
-1. Open **Settings → Plugins → Add plugin → From a Git URL…**.
-2. Paste the repository URL below and choose **Install**. Without a version, Orca selects the latest release tag.
-3. Check the publisher `chocolzs`, access and fingerprint before enabling the plugin. Open **Y Self Host Relay** in the sidebar.
+1. Open the [Orca community listing](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin) and click **Open in Orca**.
+2. Verify **Y Self Host Relay** by `chocolzs`. The directory labels it **Community · unreviewed**.
+3. Review full access and the fingerprint before installing and enabling it. Open **Y Self Host Relay** in the sidebar.
+
+You can also use the built-in community catalog from the CLI. Review the first prompt and run the approval command it prints. On Linux use `orca-ide` and unlock your OS keyring.
+
+~~~sh
+orca plugin install chocolzs.y-orac-self-host-relay --catalog community
+~~~
+
+If your catalog has not synced, open **Settings → Plugins → Add plugin → From a Git URL…**, paste the address below and choose **Install**. Orca selects the latest release tag. Use just one installation method.
 
 ~~~text
 https://github.com/ChocoLZS/y-orac-self-host-relay-plugin
 ~~~
-
-Alternatively, use the CLI. Review its approval prompt and run the approval command it prints. On Linux use `orca-ide` and unlock your OS keyring.
-
-~~~sh
-orca plugin install ChocoLZS/y-orac-self-host-relay-plugin
-~~~
-
-[Check the Orca community listing](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin). Once indexed, you can also search for **Y Self Host Relay** in the community catalog under **Settings → Plugins** and verify the author before installing. Choose one installation method.
 
 **Access and data**  This trusted worker runs as your OS user, invokes the local Orca CLI to issue invitations and connects to Orca on loopback and your chosen relay. Host settings and device labels use plugin storage. The host key uses Orca secrets. Desktop invitations allow terminal access. Share them privately.
 
