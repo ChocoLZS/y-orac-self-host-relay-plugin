@@ -1,8 +1,8 @@
-# Y Self Host Relay · Orca Plugin
+# Yet Another Self Host Relay · Orca Plugin
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-> 通过自己的 Rust 中继，让手机或另一台电脑连接 Orca Desktop。
+> 使用 **Y Self Host Relay** 插件，让手机或另一台电脑通过自建中继连接 Orca Desktop。
 
 每台**被控电脑**安装 TypeScript 插件。只作为控制端的手机或电脑使用原版 Orca 即可。两端都主动连接 VPS，无需安装本地转发程序、VPN、frpc 或 workerd。
 

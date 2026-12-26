@@ -1,8 +1,8 @@
-# Y Self Host Relay · Orca Plugin
+# Yet Another Self Host Relay · Orca Plugin
 
 [English](README.md) · [Simplified Chinese](README.zh-CN.md)
 
-> Connect Orca Mobile or another Orca Desktop through your own Rust relay.
+> Use **Y Self Host Relay** in Orca Desktop to pair a phone or another computer through your own relay.
 
 Install a TypeScript plugin on each desktop you want to reach. Clients use the stock Orca app. Both sides dial out over WSS, with no VPN, Cloudflare account, workerd or local tunnel executable.
 

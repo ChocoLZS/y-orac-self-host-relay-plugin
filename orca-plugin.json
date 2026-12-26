@@ -5,7 +5,7 @@
   "name": "Y Self Host Relay",
   "version": "1.1.0",
   "publisher": "chocolzs",
-  "description": "Pair Orca Mobile or another desktop through your own relay. Create QR codes and pairing links, check connected devices and revoke access from the sidebar.",
+  "description": "Yet Another Self Host Relay lets you pair Orca Mobile or another desktop through your own relay. Create QR codes and pairing links, view connected devices and revoke access from the sidebar.",
   "author": {
     "name": "ChocoLZS",
     "url": "https://github.com/ChocoLZS"
