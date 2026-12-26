@@ -63,11 +63,13 @@ $cli = "$env:LOCALAPPDATA\Programs\Orca\resources\bin\orca.exe"
 
 手机和电脑使用不同类型的邀请。两台电脑互连需要分别授权。插件不请求桌面自动化权限，但对方可以使用终端，请只授权可信设备。本项目兼容上游协议 3 的主要接口，不提供 Orca Cloud 登录和推送服务。
 
-当前在同一台 Windows 电脑上使用两个隔离的 Orca Runtime 和回环中继测试。手机扫码、外网 WSS 和 Linux 桌面安装仍需实测。
+两台隔离的 Windows Orca Runtime 已通过回环中继完成双向配对。Windows 插件也已通过公网 HTTPS 反代注册到 Linux VPS 并建立 WSS 控制连接。手机扫码、公网端到端会话和 Linux 桌面安装仍需实测。
 
 ## 2. 下载自建服务端二进制
 
-服务端只需在 VPS 部署一次。在侧栏 **Y Self Host Relay → 连接服务器 → 首次部署服务端 → 生成配置** 获取私有 relay.toml。已有服务时，为每台新增的被控电脑在原数组中追加独立令牌。
+使用 systemd 249+ 的 Linux VPS 推荐[一键安装](https://github.com/ChocoLZS/y-orac-self-host-relay/blob/main/README.zh-CN.md#linux-一键安装推荐)。脚本会生成配置并启动服务。在私密终端查看 /etc/y-orac-self-host-relay/relay.toml，把注册令牌填入插件。
+
+手动部署可下载下表中的安装包。在侧栏 **Y Self Host Relay → 连接服务器 → 首次部署服务端 → 生成配置** 获取私有 relay.toml。已有服务时，为每台新增的被控电脑在原数组中追加独立令牌。
 
 | 系统 | x86_64 | ARM64 |
 | --- | --- | --- |

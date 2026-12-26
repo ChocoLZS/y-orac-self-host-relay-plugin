@@ -55,11 +55,13 @@ On Linux use orca-ide and unlock your OS keyring. This trusted worker invokes th
 
 The plugin supports mobile pairing and two-way **Orca Runtime** access. Two-way access requires two independent grants. No desktop automation grant is requested. A runtime client can still open terminals. The relay implements the relevant protocol 3 routes of the Cloudflare Relay plugin. It provides neither Orca Cloud login nor push delivery.
 
-Windows testing covers two isolated Orca runtimes on one machine and the real Rust relay on loopback. Physical phone scans, a public WSS deployment and installation on Linux still need testing.
+Two Windows runtimes paired in both directions over a loopback relay. A Windows plugin also registered and kept a WSS control connection to a Linux VPS through an HTTPS reverse proxy. Physical phone pairing, end-to-end sessions over public WSS and Linux desktop installation still need testing.
 
 ## 2. Download a self-hosted server binary
 
-Run one relay on the VPS. In **Y Self Host Relay → 连接服务器 → 首次部署服务端 → 生成配置**, generate a private relay.toml. For an existing deployment, append one independent token per additional desktop.
+On a Linux VPS with systemd 249+, use the [one-line installer](https://github.com/ChocoLZS/y-orac-self-host-relay#quick-install-on-linux-recommended). It creates the configuration and starts the service. Enter a token from /etc/y-orac-self-host-relay/relay.toml in the plugin and keep that file private.
+
+For manual deployment, download the archive for the VPS below. In **Y Self Host Relay → 连接服务器 → 首次部署服务端 → 生成配置**, generate a private relay.toml. For an existing deployment, append one independent token per additional desktop.
 
 | Platform | x86_64 | ARM64 |
 | --- | --- | --- |
