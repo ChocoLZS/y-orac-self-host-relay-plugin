@@ -12,7 +12,7 @@
 <text class="cap" x="151" y="35">01 / CLIENT</text><text class="cap" x="535" y="35">02 / YOUR VPS</text><text class="cap" x="946" y="35">03 / DESKTOP</text>
 <g transform="translate(125 91) rotate(-4 26 42)" class="box" fill="#fcfbf6"><rect width="54" height="88" rx="9"/><path d="M18 6h18M21 81h12"/><path d="M10 21h12v12H10zM32 21h12v12H32zM10 43h12v12H10zM32 43h6v6h6v8M31 58h6" fill="none"/></g>
 <text class="head" x="152" y="220">Orca client</text><text x="152" y="250">Mobile / Desktop</text><text class="note" x="152" y="284">Scan or paste link</text>
-<text class="head" x="535" y="99">OpenResty · TLS</text>
+<text class="head" x="535" y="99">HTTP Server</text>
 <path class="edge" d="M536 115Q534 145 536 169"/>
 <rect class="box" x="422" y="175" width="227" height="104" rx="12" fill="#fff9ee"/>
 <text class="head" x="535" y="210">Rust relay</text><text x="535" y="238">Control + data sockets</text><text class="cap" x="535" y="262">127.0.0.1:17689</text>
