@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      font:
+        14px/1.55 system-ui,
+        sans-serif;
+      --line: #8885;
+      --accent: #137565;
+    }
+    body {
+      margin: 16px;
+    }
+    h2 {
+      font-size: 17px;
+      margin: 0;
+    }
+    h3 {
+      font-size: 15px;
+      margin: 0;
+    }
+    p {
+      margin: 7px 0;
+    }
+    small,
+    .muted {
+      font-size: 12px;
+      opacity: 0.78;
+      overflow-wrap: anywhere;
+    }
+    input,
+    button,
+    textarea {
+      box-sizing: border-box;
+      min-width: 0;
+      font: inherit;
+      color: inherit;
+      border: 1px solid var(--line);
+      background: transparent;
+      border-radius: 7px;
+      padding: 7px 10px;
+    }
+    label {
+      display: block;
+      margin: 10px 0 4px;
+    }
+    input,
+    textarea {
+      display: block;
+      margin: 5px 0 10px;
+      width: 100%;
+    }
+    input:focus,
+    textarea:focus,
+    button:focus-visible {
+      outline: 2px solid #34b99a;
+    }
+    button,
+    summary {
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #8882;
+    }
+    button:disabled {
+      cursor: default;
+      opacity: 0.52;
+    }
+    .primary,
+    .primary:hover:not(:disabled) {
+      background: var(--accent);
+      color: white;
+      width: 100%;
+    }
+    .primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .row > button {
+      flex-shrink: 0;
+    }
+    #status {
+      padding: 4px 9px;
+      border-radius: 20px;
+      font-size: 12px;
+      background: #8882;
+    }
+    #status[data-online='true'] {
+      background: #13816622;
+      color: #1b9b7c;
+    }
+    details {
+      margin: 11px 0;
+    }
+    details > details {
+      padding: 8px 12px;
+      background: #8881;
+      border-radius: 7px;
+    }
+    section {
+      border-top: 1px solid var(--line);
+      margin-top: 16px;
+      padding-top: 15px;
+    }
+    #choices {
+      display: flex;
+      padding: 3px;
+      background: #8882;
+      border-radius: 9px;
+      margin: 10px 0;
+    }
+    #choices button {
+      flex: 1;
+      border: none;
+    }
+    #choices button[aria-pressed='true'] {
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: 0 1px 3px #1112;
+      font-weight: 600;
+    }
+    #qr svg {
+      display: block;
+      width: 100%;
+      max-width: 350px;
+      margin: 10px auto;
+    }
+    #error {
+      color: #d56840;
+      overflow-wrap: anywhere;
+    }
+    #devices .row {
+      margin: 10px 0;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    #devices small {
+      display: block;
+    }
+    #invite {
+      margin-top: 12px;
+    }
+    #link {
+      font: 12px/1.5 monospace;
+      resize: vertical;
+      overflow-wrap: anywhere;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <div class="row">
+    <h2>自建中继</h2>
+    <span id="status" role="status">检查中</span>
+  </div>
+  <p id="server" class="muted"></p>
+  <details id="setup" open>
+    <summary>连接服务器</summary>
+    <details>
+      <summary>首次部署服务端</summary>
+      <p class="muted">
+        生成配置后，在 VPS 上把它保存为 relay.toml 并启动服务。已有配置请只追加新令牌。
+      </p>
+      <button id="generate">生成配置</button
+      ><textarea id="config" aria-label="服务器配置" rows="5" readonly hidden></textarea>
+    </details>
+    <label>中继地址<input id="url" placeholder="https://orca.example.com" autocomplete="off" /></label>
+    <label
+      >注册令牌<input id="token" type="password" placeholder="来自 relay.toml" autocomplete="off"
+    /></label>
+    <label>本机 Orca 端口<input type="number" min="1" max="65535" id="port" value="6768" /></label>
+    <button id="save" class="primary">注册并启动</button>
+  </details>
+  <p id="error" role="alert"></p>
+  <div id="actions" hidden>
+    <div class="row"><button id="start">启动</button><button id="stop">停止中继</button></div>
+    <section>
+      <h3>添加控制端</h3>
+      <div id="choices" role="group" aria-label="控制端类型">
+        <button id="mobile" aria-pressed="true">手机</button
+        ><button id="runtime" aria-pressed="false">电脑</button>
+      </div>
+      <p id="help" class="muted"></p>
+      <label
+        >设备备注 <small>仅保存在本机</small
+        ><input id="name" maxlength="48" placeholder="可选，例如我的手机"
+      /></label>
+      <button id="pair" class="primary" disabled>生成二维码和链接</button>
+      <div id="invite" hidden>
+        <div id="qr"></div>
+        <div class="row"><button id="copy">复制配对链接</button><button id="hide">隐藏</button></div>
+        <p id="copied" role="status" class="muted"></p>
+        <textarea readonly hidden rows="3" id="link" aria-label="手动复制配对链接"></textarea>
+        <small>链接包含访问凭据。仅发给受信任的设备。隐藏只会清除面板内容，不会撤销权限。</small>
+      </div>
+      <p class="muted">新邀请会替换同类待用邀请。首次配对可能开启本机局域网监听。</p>
+    </section>
+    <section>
+      <div class="row">
+        <h3>中继设备</h3>
+        <button id="list">刷新</button>
+      </div>
+      <div id="devices"></div>
+      <small>撤销会断开此密钥的中继连接。要取消 Orca 授权，请同时在 Orca 中移除设备。</small>
+    </section>
+  </div>
+  <script type="module" src="./src/panel.ts"></script>
+</html>

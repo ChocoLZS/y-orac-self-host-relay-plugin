@@ -1,0 +1,46 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "y-orac-self-host-relay",
+  "name": "Y Self Host Relay",
+  "version": "1.0.0",
+  "publisher": "chocolzs",
+  "description": "Connect Orca Mobile and remote Orca runtimes through a private Rust relay using a TypeScript bridge for Orca Desktop.",
+  "author": {
+    "name": "choco"
+  },
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "pluginApi": 1,
+  "main": "src/main.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "relay",
+        "title": "Y Self Host Relay",
+        "icon": "cloud",
+        "entry": "panel.html"
+      }
+    ],
+    "commands": [
+      {
+        "id": "y-orac-self-host-relay.start",
+        "title": "Y Self Host Relay: start"
+      },
+      {
+        "id": "y-orac-self-host-relay.stop",
+        "title": "Y Self Host Relay: stop"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "secrets:own"
+    }
+  ]
+}

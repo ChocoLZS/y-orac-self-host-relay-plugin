@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 390" width="1120" height="390" role="img" aria-labelledby="title">
+<title id="title">Orca clients and the desktop plugin both dial the VPS. The TypeScript bridge connects to Orca on loopback.</title>
+<defs>
+ <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle r="1" cx="3" cy="3" fill="#e0e2db"/></pattern>
+ <marker id="tip" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto-start-reverse"><path d="M1 1L8 4 1 7" fill="none" stroke="#233448" stroke-width="1.2"/></marker>
+ <style>text{font-family:'Segoe UI',sans-serif;text-anchor:middle;fill:#233448;font-size:16px}.head{font-weight:700;font-size:20px}.cap{font:600 13px monospace;letter-spacing:1.5px}.note{font:italic 17px Georgia,serif}.box{stroke:#233448;stroke-width:2.2;stroke-linejoin:round}.edge{fill:none;stroke:#233448;stroke-width:2;marker-end:url(#tip)}</style>
+</defs>
+<rect width="1120" height="390" rx="18" fill="#fcfbf6"/><rect width="1120" height="390" fill="url(#dots)"/>
+<path class="box" d="M54 79 Q51 57 75 59 L232 57 Q251 57 250 80 L252 296 Q252 314 233 314 L72 317 Q52 316 53 295Z" fill="#d8efea"/>
+<path class="box" d="M398 72 Q397 56 415 57 L656 60 Q674 59 673 77 L675 301 Q675 316 657 317 L414 314 Q396 315 397 297Z" fill="#fce7c6"/>
+<path class="box" d="M823 75 Q824 57 843 59 L1051 56 Q1070 56 1069 79 L1071 297 Q1070 315 1052 315 L842 317 Q822 317 823 299Z" fill="#e3e5fc"/>
+<text class="cap" x="151" y="35">01 / CLIENT</text><text class="cap" x="535" y="35">02 / YOUR VPS</text><text class="cap" x="946" y="35">03 / DESKTOP</text>
+<g transform="translate(125 91) rotate(-4 26 42)" class="box" fill="#fcfbf6"><rect width="54" height="88" rx="9"/><path d="M18 6h18M21 81h12"/><path d="M10 21h12v12H10zM32 21h12v12H32zM10 43h12v12H10zM32 43h6v6h6v8M31 58h6" fill="none"/></g>
+<text class="head" x="152" y="220">Orca client</text><text x="152" y="250">Mobile / Desktop</text><text class="note" x="152" y="284">Scan or paste link</text>
+<text class="head" x="535" y="99">OpenResty · TLS</text>
+<path class="edge" d="M536 115Q534 145 536 169"/>
+<rect class="box" x="422" y="175" width="227" height="104" rx="12" fill="#fff9ee"/>
+<text class="head" x="535" y="210">Rust relay</text><text x="535" y="238">Control + data sockets</text><text class="cap" x="535" y="262">127.0.0.1:17689</text>
+<rect class="box" x="845" y="82" width="202" height="87" rx="11" fill="#f8f8ff"/>
+<text class="head" x="945" y="118">TypeScript bridge</text><text x="945" y="145">Outbound connection</text>
+<path class="edge" d="M945 174Q942 200 945 219"/>
+<text class="head" x="946" y="251">Orca Desktop</text><text class="cap" x="946" y="278">127.0.0.1:6768</text>
+<path class="edge" d="M255 171Q322 160 390 172"/><path class="edge" d="M818 171Q750 163 683 172"/>
+<text class="cap" x="324" y="147">WSS :443</text><text class="cap" x="749" y="147">WSS :443</text>
+<text class="note" x="323" y="199">Dial out</text><text class="note" x="748" y="199">Dial out</text>
+<path class="edge" d="M152 328Q535 383 945 328" stroke-dasharray="6 7" marker-start="url(#tip)"/>
+<rect x="361" y="341" width="356" height="37" rx="15" fill="#fcfbf6"/><text x="539" y="364" class="note">Orca end-to-end encrypted session</text></svg>

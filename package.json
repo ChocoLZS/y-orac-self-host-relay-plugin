@@ -1,0 +1,16 @@
+{
+  "name": "y-orac-self-host-relay-plugin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p .",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "prettier": "^3.10.3",
+    "typescript": "5.9",
+    "ws": "^8.23.4"
+  }
+}
