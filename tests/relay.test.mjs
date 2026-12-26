@@ -149,6 +149,25 @@ test('plugin, real relay, mobile frames and live revocation', { timeout: 20000 }
   assert.equal((await handlers.phones()).result[0].name, 'Phone')
   assert.equal(client.readyState, WebSocket.OPEN)
   assert.equal((await handlers.phones()).result[0].connected, 1)
+  // One desktop can open separate sockets for commands, events and subscriptions.
+  // Keep the original socket alive while crossing the old IP, rate and bridge limits.
+  const first = client
+  const extra = []
+  const extraCount = process.env.RELAY_TEST_LEGACY_LIMITS === '1' ? 2 : 20
+  for (let i = 0; i < extraCount; i++) {
+    await roundtrip()
+    extra.push(client)
+  }
+  assert.equal((await handlers.phones()).result[0].connected, 1 + extraCount)
+  await Promise.all(extra.map(async ws => {
+    const closed = once(ws, 'close')
+    ws.close()
+    await closed
+  }))
+  client = first
+  const update = once(client, 'message')
+  client.send('still subscribed')
+  assert.equal((await update)[0].toString(), 'still subscribed')
   if (process.env.ORCA_REFERENCE) {
     const { WorkerRelayBridge } = await import(
       pathToFileURL(join(process.env.ORCA_REFERENCE, 'src/worker-relay-bridge.mjs'))

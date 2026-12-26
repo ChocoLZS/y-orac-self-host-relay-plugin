@@ -81,6 +81,8 @@ Two Windows runtimes paired in both directions over a loopback relay. A Windows 
 
 Use Node.js 26 and the local Orca CLI. Integration tests default to the release build in the adjacent y-orac-self-host-relay checkout. To test with a downloaded binary, set RELAY_BIN to its absolute path.
 
+The integration test opens 21 sessions from one IP and checks that the first still receives updates. For a server built from the v1.0.0 or v1.0.1 tag, set `RELAY_TEST_LEGACY_LIMITS=1` to test three sessions within the old IP limit.
+
 ~~~sh
 npm ci
 orca plugin types .

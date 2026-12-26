@@ -89,6 +89,8 @@ $cli = "$env:LOCALAPPDATA\Programs\Orca\resources\bin\orca.exe"
 
 使用 Node.js 26 和本机 Orca CLI。测试默认使用相邻 y-orac-self-host-relay 仓库的 release 构建，也可以用 RELAY_BIN 指向下载后解压的服务端程序。
 
+集成测试会从同一 IP 打开 21 条会话，并验证第一条仍能接收更新。测试 v1.0.0 或 v1.0.1 标签对应的旧服务端时，请设置 `RELAY_TEST_LEGACY_LIMITS=1`，改用 3 条会话以适应旧版 IP 限制。
+
 ~~~sh
 npm ci
 orca plugin types .

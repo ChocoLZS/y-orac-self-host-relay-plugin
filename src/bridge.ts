@@ -49,7 +49,6 @@ export function createBridge(setState: (state: string) => void) {
     close(pair.local, code)
   }
   function attach(host: Host, id: string) {
-    if (sessions.size >= 16) return
     const remote = dial(host, 'data/' + id)
     remote.binaryType = 'arraybuffer'
     const pair: Session = { remote, deadline: setTimeout(() => finish(pair, 4008), 10000) }

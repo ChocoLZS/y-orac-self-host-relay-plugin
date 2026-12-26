@@ -30,6 +30,8 @@ jobs:
       - name: Test plugin and server together
         env:
           RELAY_BIN: ${{ runner.temp }}/y-orac-self-host-relay
+          # The pinned v1.0.0 relay allows only four sockets per source IP.
+          RELAY_TEST_LEGACY_LIMITS: '1'
         run: npm test
       - name: Build source distribution
         run: |
