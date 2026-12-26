@@ -6,22 +6,30 @@
 
 每台**被控电脑**安装 TypeScript 插件。只作为控制端的手机或电脑使用原版 Orca 即可。两端都主动连接 VPS，无需安装本地转发程序、VPN、frpc 或 workerd。
 
-## 一图看懂
+## 1. 推荐安装方式
 
-![控制端和被控电脑都通过 WSS 主动连接 VPS 上的 HTTP Server](assets/architecture.svg)
+只在需要被远程访问的电脑上安装。使用 Orca Desktop 1.4.248 或更新版本，确保这台电脑上的 Git 能访问 GitHub。
 
-1. 插件用注册令牌登记主机，在 Orca 的 Node 进程中保持一条控制连接。
-2. 每份邀请有独立设备密钥。插件调用本机 Orca CLI，生成包含 WSS 地址的手机或电脑配对链接。
-3. 中继核对设备密钥后，通知对应插件建立独立的数据连接。
-4. 插件检查首帧是否符合 direct v2 握手格式，再连接本机 Orca。身份校验和会话加密由 Orca 完成。图中箭头表示发起连接的方向，数据双向传输。
+1. 打开 **Settings → Plugins → Add plugin → From a Git URL…**。
+2. 粘贴下面的仓库地址，选择 **Install**。省略版本号时 Orca 会选择最新发布标签。
+3. 确认发布者是 `chocolzs`，检查权限和指纹后启用插件。打开侧栏的 **Y Self Host Relay**。
 
-## 使用范围
+~~~text
+https://github.com/ChocoLZS/y-orac-self-host-relay-plugin
+~~~
 
-手机和电脑使用不同类型的邀请。两台电脑互连需要分别授权。插件不请求桌面自动化权限，但对方可以使用终端，请只授权可信设备。本项目兼容上游协议 3 的主要接口，不提供 Orca Cloud 登录和推送服务。
+也可在终端安装。第一次执行会列出权限和批准指纹，请核对后执行 Orca 返回的批准命令。Linux 将 `orca` 换成 `orca-ide`，并解锁系统密钥环。
 
-当前在同一台 Windows 电脑上使用两个隔离的 Orca Runtime 和回环中继测试。手机扫码、外网 WSS 和 Linux 桌面安装仍需实测。
+~~~sh
+orca plugin install ChocoLZS/y-orac-self-host-relay-plugin
+~~~
 
-## 1. 安装插件
+[查看 Orca 社区目录收录状态](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin)。收录后也可以在 **Settings → Plugins** 的社区目录搜索 **Y Self Host Relay**，核对作者后安装。两种方式任选一种即可。
+
+**权限与数据**　插件以当前系统用户身份运行，调用本机 Orca CLI 生成邀请，连接本机 Orca 和指定中继。插件存储保存主机设置和设备备注，Orca 的密钥存储保存主机密钥。电脑访问链接允许使用终端，请仅与可信设备分享。
+
+<details>
+<summary>离线安装或无法使用 Git 时下载 ZIP</summary>
 
 下载 [插件 ZIP](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin/releases/latest/download/y-orac-self-host-relay-plugin.zip) 和 [SHA256SUMS](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin/releases/latest/download/SHA256SUMS)，校验后解压到独立目录。在含有 orca-plugin.json 的目录下执行以下命令。Orca Desktop 1.4.248+ 可以直接加载 TypeScript，无需安装 npm 依赖。
 
@@ -39,6 +47,23 @@ $cli = "$env:LOCALAPPDATA\Programs\Orca\resources\bin\orca.exe"
 ~~~
 
 这是 trusted-worker 插件，会以当前账户的权限调用本机 Orca CLI。确认权限和指纹后，使用 Orca 提示的批准命令。
+
+</details>
+
+## 一图看懂
+
+![控制端和被控电脑都通过 WSS 主动连接 VPS 上的 HTTP Server](assets/architecture.svg)
+
+1. 插件用注册令牌登记主机，在 Orca 的 Node 进程中保持一条控制连接。
+2. 每份邀请有独立设备密钥。插件调用本机 Orca CLI，生成包含 WSS 地址的手机或电脑配对链接。
+3. 中继核对设备密钥后，通知对应插件建立独立的数据连接。
+4. 插件检查首帧是否符合 direct v2 握手格式，再连接本机 Orca。身份校验和会话加密由 Orca 完成。图中箭头表示发起连接的方向，数据双向传输。
+
+## 使用范围
+
+手机和电脑使用不同类型的邀请。两台电脑互连需要分别授权。插件不请求桌面自动化权限，但对方可以使用终端，请只授权可信设备。本项目兼容上游协议 3 的主要接口，不提供 Orca Cloud 登录和推送服务。
+
+当前在同一台 Windows 电脑上使用两个隔离的 Orca Runtime 和回环中继测试。手机扫码、外网 WSS 和 Linux 桌面安装仍需实测。
 
 ## 2. 下载自建服务端二进制
 

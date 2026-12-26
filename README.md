@@ -6,6 +6,42 @@
 
 Install a TypeScript plugin on each desktop you want to reach. Clients use the stock Orca app. Both sides dial out over WSS, with no VPN, Cloudflare account, workerd or local tunnel executable.
 
+## 1. Recommended installation
+
+Install on each desktop you want to reach. Use Orca Desktop 1.4.248 or newer with Git access to GitHub on that host.
+
+1. Open **Settings → Plugins → Add plugin → From a Git URL…**.
+2. Paste the repository URL below and choose **Install**. Without a version, Orca selects the latest release tag.
+3. Check the publisher `chocolzs`, access and fingerprint before enabling the plugin. Open **Y Self Host Relay** in the sidebar.
+
+~~~text
+https://github.com/ChocoLZS/y-orac-self-host-relay-plugin
+~~~
+
+Alternatively, use the CLI. Review its approval prompt and run the approval command it prints. On Linux use `orca-ide` and unlock your OS keyring.
+
+~~~sh
+orca plugin install ChocoLZS/y-orac-self-host-relay-plugin
+~~~
+
+[Check the Orca community listing](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin). Once indexed, you can also search for **Y Self Host Relay** in the community catalog under **Settings → Plugins** and verify the author before installing. Choose one installation method.
+
+**Access and data**  This trusted worker runs as your OS user, invokes the local Orca CLI to issue invitations and connects to Orca on loopback and your chosen relay. Host settings and device labels use plugin storage. The host key uses Orca secrets. Desktop invitations allow terminal access. Share them privately.
+
+<details>
+<summary>Install from a ZIP when Git is unavailable</summary>
+
+Download the [plugin ZIP](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin/releases/latest/download/y-orac-self-host-relay-plugin.zip) and [SHA256SUMS](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin/releases/latest/download/SHA256SUMS). Verify the download, then extract it to its own directory. Run these commands beside orca-plugin.json. Orca Desktop 1.4.248+ loads the TypeScript files directly.
+
+~~~sh
+orca plugin validate .
+orca plugin install .
+~~~
+
+On Linux use orca-ide and unlock your OS keyring. This trusted worker invokes the local Orca CLI as your OS user. Review the requested access and fingerprint, then use the approval command shown by Orca.
+
+</details>
+
 ## How it works at a glance
 
 ![Client and desktop connect outbound to the HTTP server on your VPS](assets/architecture.svg)
@@ -20,17 +56,6 @@ Install a TypeScript plugin on each desktop you want to reach. Clients use the s
 The plugin supports mobile pairing and two-way **Orca Runtime** access. Two-way access requires two independent grants. No desktop automation grant is requested. A runtime client can still open terminals. The relay implements the relevant protocol 3 routes of the Cloudflare Relay plugin. It provides neither Orca Cloud login nor push delivery.
 
 Windows testing covers two isolated Orca runtimes on one machine and the real Rust relay on loopback. Physical phone scans, a public WSS deployment and installation on Linux still need testing.
-
-## 1. Install on each desktop you want to reach
-
-Download the [plugin ZIP](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin/releases/latest/download/y-orac-self-host-relay-plugin.zip) and [SHA256SUMS](https://github.com/ChocoLZS/y-orac-self-host-relay-plugin/releases/latest/download/SHA256SUMS). Verify the download, then extract it to its own directory. Run these commands beside orca-plugin.json. Orca Desktop 1.4.248+ loads the TypeScript files directly.
-
-~~~sh
-orca plugin validate .
-orca plugin install .
-~~~
-
-On Linux use orca-ide and unlock your OS keyring. This trusted worker invokes the local Orca CLI as your OS user. Review the requested access and fingerprint, then use the approval command shown by Orca.
 
 ## 2. Download a self-hosted server binary
 
