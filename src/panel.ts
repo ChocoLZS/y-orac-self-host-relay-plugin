@@ -36,6 +36,7 @@ const states: Record<string, string> = {
   stopped: t('stopped'),
   reconnecting: t('reconnecting'),
   error: t('error'),
+  missingKey: t('waitingKey'),
 }
 async function call<K extends keyof Results>(
   name: K,

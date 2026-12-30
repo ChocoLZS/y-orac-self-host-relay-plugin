@@ -26,19 +26,21 @@ function close(ws?: WebSocket, code = 1000) {
   if (ws && ws.readyState < 2) ws.close(code >= 3000 && code <= 4999 ? code : 1000)
 }
 // Node's extended constructor supports HTTP headers; the browser DOM typings do not.
-const NodeSocket = WebSocket as unknown as new (
+type NodeSocket = new (
   url: string,
   init: { headers: { Authorization: string } },
 ) => WebSocket
 function dial(host: Host, path: string) {
   const url = host.origin.replace(/^http/, 'ws') + '/v1/hosts/' + host.host + '/' + path
-  return new NodeSocket(url, { headers: { Authorization: 'Bearer ' + host.key } })
+  const Socket = WebSocket as unknown as NodeSocket
+  return new Socket(url, { headers: { Authorization: 'Bearer ' + host.key } })
 }
 
 export function createBridge(setState: (state: string) => void) {
   let target: Host | undefined, control: WebSocket | undefined
   let heartbeat: ReturnType<typeof setInterval> | undefined,
     retry: ReturnType<typeof setTimeout> | undefined
+  let handshake: ReturnType<typeof setTimeout> | undefined
   let failures = 0
   const sessions = new Set<Session>()
 
@@ -94,6 +96,7 @@ export function createBridge(setState: (state: string) => void) {
     target = undefined
     clearInterval(heartbeat)
     clearTimeout(retry)
+    clearTimeout(handshake)
     const old = control
     control = undefined
     close(old)
@@ -102,8 +105,18 @@ export function createBridge(setState: (state: string) => void) {
   }
   function connect(host: Host) {
     if (host !== target) return
-    const ws = dial(host, 'control')
+    function scheduleRetry() {
+      setState('reconnecting')
+      retry = setTimeout(() => connect(host), Math.min(30000, 1000 * 2 ** Math.min(failures++, 5)))
+    }
+    let ws: WebSocket
+    try {
+      ws = dial(host, 'control')
+    } catch {
+      return scheduleRetry()
+    }
     control = ws
+    handshake = setTimeout(disconnected, 15000)
     let last = Date.now()
     function disconnected() {
       if (control !== ws) return
@@ -111,8 +124,8 @@ export function createBridge(setState: (state: string) => void) {
       clearInterval(heartbeat)
       close(ws)
       for (const pair of sessions) finish(pair)
-      setState('reconnecting')
-      retry = setTimeout(() => connect(host), Math.min(30000, 1000 * 2 ** Math.min(failures++, 5)))
+      clearTimeout(handshake)
+      scheduleRetry()
     }
     ws.onerror = disconnected
     ws.onclose = disconnected
@@ -127,6 +140,7 @@ export function createBridge(setState: (state: string) => void) {
         return
       }
       if (event?.t === 'hello') {
+        clearTimeout(handshake)
         failures = 0
         setState('connected')
       }
@@ -135,7 +149,11 @@ export function createBridge(setState: (state: string) => void) {
     }
     heartbeat = setInterval(() => {
       if (Date.now() - last > 60000) return disconnected()
-      if (ws.readyState === 1) ws.send('ping')
+      try {
+        if (ws.readyState === 1) ws.send('ping')
+      } catch {
+        disconnected()
+      }
     }, 25000)
   }
   return {

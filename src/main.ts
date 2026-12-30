@@ -18,7 +18,7 @@ export default function activate(orca: OrcaWorkerApi) {
   const connection = createConnection(orca)
   current = connection
   const { devices, pair, remove, rename } = createPairing(connection, orca.storage)
-  const ready = connection.restore().catch(() => connection.fail())
+  const ready = connection.restore()
   let busy = false
   async function exclusive(fn: () => unknown) {
     if (busy) throw new RelayError('busy')
