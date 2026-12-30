@@ -64,7 +64,7 @@ test('plugin, real relay, mobile frames and live revocation', { timeout: 20000 }
     return 'http://' + addr
   }
   let url = await boot()
-  activate({
+  const workerApi = {
     storage: {
       get: async (k) => store.get(k),
       set: (k, v) => store.set(k, v),
@@ -74,15 +74,25 @@ test('plugin, real relay, mobile frames and live revocation', { timeout: 20000 }
     host: { has: () => false },
     panels: { handle: (k, v) => (handlers[k] = v) },
     commands: { register() {} },
-  })
+  }
+  activate(workerApi)
   const port = echo.address().port
   assert.equal((await handlers.configure({ url })).result.needsToken, true)
   assert.equal(store.size, 0)
   assert.match((await handlers.configure({ url, token: token() })).error, /403/)
   assert.match((await handlers.configure({ url, token: 'short', locale: 'zh-CN' })).error, /注册令牌/)
   assert.deepEqual(await handlers.configure({ url, token: owner }), { result: null })
-  for (let i = 0; i < 80 && (await handlers.status()).result.state !== 'connected'; i++) await delay(50)
-  assert.equal((await handlers.status()).result.state, 'connected')
+  async function waitConnected() {
+    for (let i = 0; i < 80; i++) {
+      if ((await handlers.status()).result.state === 'connected') return
+      await delay(50)
+    }
+    assert.fail('relay did not connect')
+  }
+  await waitConnected()
+  deactivate()
+  activate(workerApi)
+  await waitConnected()
   const { host } = store.get('active'),
     key = secrets.get('host-' + host)
   assert.equal(store.get('active').port, undefined)

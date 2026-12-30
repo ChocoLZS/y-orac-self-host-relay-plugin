@@ -14,7 +14,7 @@ if (process.env.GITHUB_REF_TYPE === 'tag') {
 }
 const files = [
   'orca-plugin.json', 'panel.html', 'LICENSE', 'LICENSE.upstream',
-  'README.md', 'README.zh-CN.md', 'assets/architecture.svg',
+  'README.md', 'README.zh-CN.md', 'assets/architecture.svg', 'assets/cover.png',
   'vendor/qrcode-generator.cjs', 'vendor/README.md',
 ]
 for (const file of readdirSync('src')) {

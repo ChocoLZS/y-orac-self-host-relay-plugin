@@ -2,9 +2,15 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
-> 使用 **Y Self Host Relay** 插件，让手机或另一台电脑通过自建中继连接 Orca Desktop。
+**用手机或另一台电脑，连回自己的 Orca Desktop。**
 
-每台**被控电脑**安装 TypeScript 插件。只作为控制端的手机或电脑使用原版 Orca 即可。两端都主动连接 VPS，无需安装本地转发程序、VPN、frpc 或 workerd。
+[前往 Orca 插件目录](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin) · [部署自建中继](https://github.com/ChocoLZS/y-orac-self-host-relay)
+
+只需在被控电脑上安装插件。手机用 Orca Mobile 扫码，另一台电脑粘贴配对链接。在主机侧边栏就能查看设备、修改名称或撤销中继访问权限。
+
+![控制端和被控电脑都通过 WSS 主动连接 VPS 上的 HTTP Server](assets/architecture.svg)
+
+两端都通过 WSS 主动连接你的 VPS，Orca 负责端到端加密。无需 VPN、Cloudflare 账号或额外的本地隧道程序。
 
 ## 1. 推荐安装方式
 
@@ -58,6 +64,8 @@ $cli = "$env:LOCALAPPDATA\Programs\Orca\resources\bin\orca.exe"
 2. 首次登记时，按提示输入管理员提供的**注册令牌**，点击 **注册并连接**。令牌用于授权这台电脑使用中继。请勿把它发给手机或其他控制端。
 3. 看到 **已连接** 后即可配对。插件会保存主机密钥，再次连接同一个中继时会复用它。Orca 管理本机监听端口，插件会从当前运行实例自动读取，无需手动指定。
 
+**自动连接**　Orca 加载插件时会自动连接上次启用的中继。连接中断后，插件会在 1 秒后重试，间隔逐步延长至最多 30 秒。点击 **停止中继** 会取消重试并关闭自动连接，直到你点击 **启动** 或重新连接。
+
 ## 3. 配对与设备管理
 
 | 控制端 | 在被控电脑生成邀请 | 在控制端连接 |
@@ -70,9 +78,7 @@ $cli = "$env:LOCALAPPDATA\Programs\Orca\resources\bin\orca.exe"
 - **改名**　打开 **中继设备 → 改名**，输入名称后保存。留空恢复默认名称。名称仅保存在本机，改名不会断开连接或更换密钥。
 - **撤销**　在 **中继设备** 中选择设备，点击 **撤销** 并确认。要取消 Orca 授权，还需在 Orca 内移除对应设备。
 
-## 一图看懂
-
-![控制端和被控电脑都通过 WSS 主动连接 VPS 上的 HTTP Server](assets/architecture.svg)
+## 连接原理
 
 1. 插件用注册令牌登记主机，在 Orca 的 Node 进程中保持一条控制连接。
 2. 每份邀请有独立设备密钥。插件调用本机 Orca CLI，生成包含 WSS 地址的手机或电脑配对链接。

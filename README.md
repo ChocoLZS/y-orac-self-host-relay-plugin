@@ -2,9 +2,15 @@
 
 [English](README.md) · [Simplified Chinese](README.zh-CN.md)
 
-> Use **Y Self Host Relay** in Orca Desktop to pair a phone or another computer through your own relay.
+**Reach your Orca desktop from your phone or another computer.**
 
-Install a TypeScript plugin on each desktop you want to reach. Clients use the stock Orca app. Both sides dial out over WSS, with no VPN, Cloudflare account, workerd or local tunnel executable.
+[Open the Orca listing](https://orca.dev/plugins/chocolzs/y-orac-self-host-relay-plugin) ? [Set up your relay](https://github.com/ChocoLZS/y-orac-self-host-relay)
+
+Install the plugin only on the computer you want to reach. Scan a QR code with Orca Mobile or paste a pairing link on another desktop. See connected devices, rename them and revoke relay access from the host sidebar.
+
+![Client and desktop connect outbound to the HTTP server on your VPS](assets/architecture.svg)
+
+Both devices connect outbound to your VPS over WSS. Orca encrypts the session end to end. No VPN, Cloudflare account or extra tunnel software required.
 
 ## 1. Recommended installation
 
@@ -50,6 +56,8 @@ You need access to a [compatible relay](https://github.com/ChocoLZS/y-orac-self-
 2. If prompted on first use, enter the **registration token** from the administrator and click **Register and connect**. This authorizes the host computer to use the relay. Keep the token private.
 3. Once the panel shows **Connected**, create a pairing invitation. On later connections the plugin reuses its saved host key. Orca manages the local listener and the plugin reads its address from the active Orca profile.
 
+**Automatic connection** — When Orca loads the plugin, it reconnects to your last enabled relay. If the connection drops, retries start after one second and back off to every 30 seconds. **Stop relay** turns off retries and automatic connection until you select **Start** or connect again.
+
 ## 3. Pair and manage devices
 
 | Client | Generate on the host | Connect on the client |
@@ -62,9 +70,7 @@ For mutual access, exchange separate desktop invitations. Each new invitation re
 - **Rename** a device in **Relay devices**. Save a local name or leave it blank to restore the default. This keeps the device key and connection intact.
 - **Revoke** the key in **Relay devices** to disconnect it. To remove Orca access as well, remove the device in Orca.
 
-## How it works at a glance
-
-![Client and desktop connect outbound to the HTTP server on your VPS](assets/architecture.svg)
+## How the relay works
 
 1. The TypeScript worker registers its host, keeps the key in Orca secrets and opens an outbound control socket.
 2. The host generates a separate device key for each invitation. The local Orca CLI issues a mobile or runtime link containing the WSS endpoint.

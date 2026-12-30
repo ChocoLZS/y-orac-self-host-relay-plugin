@@ -49,11 +49,13 @@ async function request<T = unknown>(
 export function createConnection(orca: OrcaWorkerApi) {
   let state = 'stopped',
     generation = 0
+  let restoreTimer: ReturnType<typeof setTimeout> | undefined
   const bridge = createBridge((next) => {
     state = next
   })
   function stop() {
     generation++
+    clearTimeout(restoreTimer)
     bridge.stop()
     state = 'stopped'
   }
@@ -64,18 +66,19 @@ export function createConnection(orca: OrcaWorkerApi) {
   const secret = (id: string) => orca.secrets.get('host-' + id)
   const api = async <T = unknown>(c: Target, path: string, method?: string, body?: unknown) =>
     request<T>(c.origin, '/v1/hosts/' + c.host + path, await secret(c.host), method, body)
-  async function start() {
-    stop()
-    const current = generation
+  async function start(current: number, restoring = false) {
     const c = await active()
     if (!c) throw new RelayError('noRelay')
     const key = await secret(c.host)
     if (!key) throw new RelayError('missingKey')
-    if (current !== generation) return
-    state = 'connecting'
+    if (current !== generation) return false
+    // Cancel pending recovery only after the replacement credentials are ready.
+    if (!restoring) stop()
     bridge.start(c, key)
+    return true
   }
   async function configure({ url, token }: Registration) {
+    const attempt = generation
     const origin = normalize(url)
     if (token && !/^[A-Za-z0-9_-]{32,256}$/.test(token)) throw new RelayError('invalidToken')
     if (
@@ -121,19 +124,36 @@ export function createConnection(orca: OrcaWorkerApi) {
     if (authorized && current?.host === host && current.origin === origin && state === 'connected')
       return null
     await orca.storage.set('active', { host, origin })
-    await enable()
+    if (attempt === generation) await enable()
     return null
   }
   async function enable() {
-    await start()
-    await orca.storage.set('enabled', true)
+    if (await start(generation)) await orca.storage.set('enabled', true)
   }
   async function disable() {
     stop()
     await orca.storage.set('enabled', false)
   }
-  async function restore() {
-    if (await orca.storage.get('enabled')) await start()
+  async function restore(current = generation, delay = 1000) {
+    if (current !== generation) return
+    try {
+      const enabled = await orca.storage.get('enabled')
+      if (current !== generation) return
+      if (!enabled) {
+        state = 'stopped'
+        return
+      }
+      await start(current, true)
+    } catch (error) {
+      if (current !== generation) return
+      if (error instanceof RelayError && error.key === 'noRelay') {
+        state = 'error'
+        return
+      }
+      // Storage and the OS keyring can become available after the worker starts.
+      state = error instanceof RelayError && error.key === 'missingKey' ? 'missingKey' : 'reconnecting'
+      restoreTimer = setTimeout(() => void restore(current, Math.min(delay * 2, 30000)), delay)
+    }
   }
   return {
     active,
@@ -148,9 +168,6 @@ export function createConnection(orca: OrcaWorkerApi) {
     },
     get generation() {
       return generation
-    },
-    fail() {
-      state = 'error'
     },
   }
 }
